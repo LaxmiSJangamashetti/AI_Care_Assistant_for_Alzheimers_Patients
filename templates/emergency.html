@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Emergency - CareCompanion{% endblock %}
+{% block content %}
+<div class="emergency-page">
+    <div class="emergency-header">
+        <i class="fa-solid fa-triangle-exclamation emergency-warning-icon"></i>
+        <h1>Emergency Help</h1>
+        <p>Press the button below if you need help</p>
+    </div>
+    <div class="sos-section">
+        <form action="{{ url_for('main.trigger_emergency') }}" method="POST" id="sosForm" style="display: flex; flex-direction: column; gap: 20px; align-items: center;">
+            <input type="hidden" name="event_type" value="sos">
+            <input type="hidden" name="description" value="Patient pressed SOS button">
+            <button type="submit" class="mega-sos-btn" id="mega-sos-btn" onclick="speakEmergency();">
+                <div class="sos-ripple"></div>
+                <div class="sos-ripple delay-1"></div>
+                <div class="sos-ripple delay-2"></div>
+                <div class="sos-inner">
+                    <i class="fa-solid fa-volume-high"></i>
+                    <span class="sos-text">Emergency</span>
+                </div>
+            </button>
+
+        </form>
+        
+        <script>
+            function speakEmergency() {
+                // Browser Text-to-Speech
+                if ('speechSynthesis' in window) {
+                    const msg = new SpeechSynthesisUtterance("It's an emergency! I need your help! Please help me!");
+                    msg.volume = 1.0;
+                    msg.rate = 0.8; // Slightly slower for clarity
+                    msg.pitch = 1.1;
+                    window.speechSynthesis.speak(msg);
+                }
+                // The form will still submit to log the emergency on the server
+            }
+        </script>
+    </div>
+    <div class="emergency-info-section">
+        <h2 class="section-title"><i class="fa-solid fa-user-shield"></i> Tap to Call</h2>
+        {% if emergency_contacts %}
+        <div class="emergency-contacts-grid">
+            {% for c in emergency_contacts %}
+            <div class="emergency-contact-card-wrapper">
+                <a href="tel:{{ c.phone }}" class="emergency-contact-card big-call"
+                   {% if not c.phone %}onclick="alert('No phone number for {{ c.name }}'); return false;"{% endif %}>
+                    <div class="contact-photo">
+                        {% if c.photo_path %}
+                        <img src="{{ url_for('static', filename=c.photo_path) }}" alt="{{ c.name }}">
+                        {% else %}
+                        <i class="fa-solid fa-user"></i>
+                        {% endif %}
+                    </div>
+                    <div class="contact-details">
+                        <h3>{{ c.name }}</h3>
+                        {% if c.relationship %}<p class="contact-rel">{{ c.relationship }}</p>{% endif %}
+                        <p class="contact-phone">{{ c.phone or 'No phone' }}</p>
+                    </div>
+                    <div class="contact-call-icon"><i class="fa-solid fa-phone"></i></div>
+                </a>
+                
+                {% if c.phone %}
+                <a href="https://wa.me/{{ c.phone }}?text=I%20need%20your%20help!%20Please%20check%20on%20me%20immediately." 
+                   target="_blank" 
+                   class="emergency-wa-btn" title="WhatsApp Help">
+                    <i class="fa-brands fa-whatsapp"></i>
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="emergency-contact-card no-contact">
+            <div class="contact-icon"><i class="fa-solid fa-user-shield"></i></div>
+            <div class="contact-details">
+                <h3>{{ patient.emergency_contact_name if patient and patient.emergency_contact_name else 'No emergency contact set' }}</h3>
+                {% if patient and patient.emergency_contact_phone %}
+                <a href="tel:{{ patient.emergency_contact_phone }}" class="contact-phone-link">
+                    <i class="fa-solid fa-phone"></i> {{ patient.emergency_contact_phone }}
+                </a>
+                {% else %}
+                <p class="contact-phone">Not set</p>
+                {% endif %}
+                <a href="{{ url_for('main.family_page') }}" class="add-emergency-link">
+                    <i class="fa-solid fa-plus"></i> Add a family contact
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="emergency-options">
+        <h2 class="section-title"><i class="fa-solid fa-list-check"></i> What happened?</h2>
+        <div class="emergency-grid">
+            <form action="{{ url_for('main.trigger_emergency') }}" method="POST">
+                <input type="hidden" name="event_type" value="fall">
+                <input type="hidden" name="description" value="Patient reported a fall">
+                <button type="submit" class="emergency-option-btn" onclick="return confirm('Report a fall?');"><i class="fa-solid fa-person-falling"></i><span>I Fell Down</span></button>
+            </form>
+            <form action="{{ url_for('main.trigger_emergency') }}" method="POST">
+                <input type="hidden" name="event_type" value="lost">
+                <input type="hidden" name="description" value="Patient feels lost">
+                <button type="submit" class="emergency-option-btn" onclick="return confirm('Report feeling lost?');"><i class="fa-solid fa-compass"></i><span>I'm Lost</span></button>
+            </form>
+            <form action="{{ url_for('main.trigger_emergency') }}" method="POST">
+                <input type="hidden" name="event_type" value="pain">
+                <input type="hidden" name="description" value="Patient is in pain">
+                <button type="submit" class="emergency-option-btn" onclick="return confirm('Report pain?');"><i class="fa-solid fa-heart-pulse"></i><span>I'm in Pain</span></button>
+            </form>
+            <form action="{{ url_for('main.trigger_emergency') }}" method="POST">
+                <input type="hidden" name="event_type" value="scared">
+                <input type="hidden" name="description" value="Patient is scared">
+                <button type="submit" class="emergency-option-btn" onclick="return confirm('Send alert?');"><i class="fa-solid fa-face-frown-open"></i><span>I'm Scared</span></button>
+            </form>
+        </div>
+    </div>
+    <div class="reassurance-section">
+        <div class="reassurance-card">
+            <i class="fa-solid fa-shield-heart"></i>
+            <h3>You are safe</h3>
+            <p>Your caregiver is always just one button press away.</p>
+        </div>
+    </div>
+    <style>
+        .emergency-contact-card-wrapper {
+            position: relative;
+            display: flex;
+            gap: 15px;
+            align-items: stretch;
+        }
+        .emergency-contact-card-wrapper .big-call {
+            flex: 1;
+        }
+        .emergency-wa-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            background: #25D366;
+            color: white;
+            border-radius: 20px;
+            font-size: 2.5rem;
+            text-decoration: none;
+            box-shadow: 0 10px 20px rgba(37, 211, 102, 0.2);
+            transition: all 0.3s;
+        }
+        .emergency-wa-btn:hover {
+            transform: scale(1.05);
+            background: #22c35e;
+        }
+    </style>
+</div>
+{% endblock %}

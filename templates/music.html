@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+
+{% block title %}My Music - CareCompanion{% endblock %}
+
+{% block content %}
+<div class="music-page">
+    <div class="page-header" style="text-align: center; margin-bottom: 30px;">
+        <div style="display: inline-block; padding: 5px 15px; background: #8b5cf6; color: white; border-radius: 20px; font-size: 0.9rem; font-weight: bold; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px;">
+            <i class="fa-solid fa-microchip"></i> ML Recommender Active
+        </div>
+        <h1 style="font-size: 3.5rem; margin-bottom: 10px; background: linear-gradient(to right, #ec4899, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <i class="fa-solid fa-music"></i> AI Music
+        </h1>
+        <p style="font-size: 1.5rem; color: #64748b;">Machine learning curated songs for your <strong>{{ mood }}</strong> mood</p>
+    </div>
+
+    <!-- Active Player Card -->
+    <div id="player-card" class="player-card" style="display: none; background: white; padding: 30px; border-radius: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); margin-bottom: 40px; position: sticky; top: 100px; z-index: 10;">
+        <div style="display: flex; align-items: center; gap: 25px;">
+            <div id="player-icon" style="font-size: 4rem; width: 100px; height: 100px; background: #fdf2f8; border-radius: 25px; display: flex; align-items: center; justify-content: center;">🎵</div>
+            <div style="flex: 1;">
+                <h2 id="player-title" style="font-size: 2.2rem; margin: 0; color: #1e293b;">Select a song</h2>
+                <p id="player-artist" style="font-size: 1.3rem; color: #64748b; margin: 5px 0 0;">Tap play to start</p>
+            </div>
+            
+            <!-- Music Visualizer Bars -->
+            <div class="visualizer" id="visualizer">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+            </div>
+        </div>
+        
+        <div class="player-controls" style="margin-top: 25px; display: flex; align-items: center; gap: 20px;">
+            <audio id="audio-player" style="display: none;"></audio>
+            <button id="main-play-pause" class="main-play-btn">
+                <i class="fa-solid fa-play"></i>
+            </button>
+            <div class="progress-container" style="flex: 1; height: 12px; background: #f1f5f9; border-radius: 6px; overflow: hidden; cursor: pointer;">
+                <div id="progress-bar" style="width: 0%; height: 100%; background: #ec4899; transition: width 0.1s;"></div>
+            </div>
+            <span id="time-display" style="font-size: 1.1rem; color: #64748b; min-width: 50px;">0:00</span>
+        </div>
+    </div>
+
+    <div class="music-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+        {% for song in suggestions %}
+        <div class="song-card-innovative" onclick="playSong('{{ song.url }}', '{{ song.title }}', '{{ song.artist }}', '{{ song.icon }}')">
+            <div class="song-icon-bg">{{ song.icon }}</div>
+            <div class="song-content">
+                <h3>{{ song.title }}</h3>
+                <p>{{ song.artist }}</p>
+                <div class="mini-visualizer">
+                    <div class="mini-bar"></div>
+                    <div class="mini-bar"></div>
+                    <div class="mini-bar"></div>
+                </div>
+            </div>
+            <div class="play-indicator">
+                <i class="fa-solid fa-play"></i>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top: 50px; text-align: center;">
+        <a href="{{ url_for('main.home') }}" class="btn-back">
+            <i class="fa-solid fa-house"></i> Home
+        </a>
+    </div>
+</div>
+
+<style>
+    .song-card-innovative {
+        background: white;
+        padding: 20px;
+        border-radius: 25px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        cursor: pointer;
+        transition: all 0.3s;
+        border: 3px solid transparent;
+        position: relative;
+        overflow: hidden;
+    }
+    .song-card-innovative:hover {
+        transform: translateY(-5px);
+        border-color: #ec4899;
+        box-shadow: 0 10px 25px rgba(236, 72, 153, 0.1);
+    }
+    .song-card-innovative.active {
+        border-color: #8b5cf6;
+        background: #fdf2f8;
+    }
+    .song-icon-bg {
+        width: 60px;
+        height: 60px;
+        background: #f1f5f9;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+    }
+    .song-content { flex: 1; }
+    .song-content h3 { margin: 0; font-size: 1.4rem; color: #1e293b; }
+    .song-content p { margin: 5px 0 0; font-size: 1.1rem; color: #64748b; }
+    
+    .play-indicator {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background: #ec4899;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .main-play-btn {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: #ec4899;
+        color: white;
+        border: none;
+        font-size: 1.8rem;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 5px 15px rgba(236, 72, 153, 0.3);
+        transition: transform 0.2s;
+    }
+    .main-play-btn:hover { transform: scale(1.1); }
+
+    /* Visualizer Animation */
+    .visualizer {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 40px;
+    }
+    .bar {
+        width: 6px;
+        background: #ec4899;
+        border-radius: 3px;
+        height: 10px;
+    }
+    .playing .bar { animation: visualize 1s infinite ease-in-out; }
+    .bar:nth-child(2) { animation-delay: 0.2s; }
+    .bar:nth-child(3) { animation-delay: 0.4s; }
+    .bar:nth-child(4) { animation-delay: 0.1s; }
+    .bar:nth-child(5) { animation-delay: 0.3s; }
+
+    @keyframes visualize {
+        0%, 100% { height: 10px; }
+        50% { height: 40px; }
+    }
+
+    .mini-visualizer {
+        display: none;
+        gap: 2px;
+        height: 15px;
+        margin-top: 8px;
+    }
+    .active .mini-visualizer { display: flex; align-items: flex-end; }
+    .mini-bar {
+        width: 3px;
+        height: 5px;
+        background: #8b5cf6;
+        animation: visualize-mini 0.8s infinite ease-in-out;
+    }
+    .mini-bar:nth-child(2) { animation-delay: 0.2s; }
+    .mini-bar:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes visualize-mini {
+        0%, 100% { height: 5px; }
+        50% { height: 15px; }
+    }
+
+    .btn-back {
+        display: inline-block;
+        padding: 15px 40px;
+        background: #1e293b;
+        color: white;
+        text-decoration: none;
+        border-radius: 999px;
+        font-size: 1.3rem;
+        font-weight: 700;
+        transition: all 0.3s;
+    }
+    .btn-back:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+</style>
+
+<script>
+    const audio = document.getElementById('audio-player');
+    const playPauseBtn = document.getElementById('main-play-pause');
+    const progressBar = document.getElementById('progress-bar');
+    const timeDisplay = document.getElementById('time-display');
+    const playerCard = document.getElementById('player-card');
+    const visualizer = document.getElementById('visualizer');
+
+    function playSong(url, title, artist, icon) {
+        // Update UI
+        playerCard.style.display = 'block';
+        document.getElementById('player-title').innerText = title;
+        document.getElementById('player-artist').innerText = artist;
+        document.getElementById('player-icon').innerText = icon;
+        
+        // Remove active class from all cards
+        document.querySelectorAll('.song-card-innovative').forEach(c => c.classList.remove('active'));
+        // Find and highlight active card
+        event.currentTarget.classList.add('active');
+
+        // Play audio
+        audio.src = url;
+        audio.play();
+        
+        updatePlayPauseIcon(true);
+        visualizer.classList.add('playing');
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+        if (audio.paused) {
+            audio.play();
+            updatePlayPauseIcon(true);
+            visualizer.classList.add('playing');
+        } else {
+            audio.pause();
+            updatePlayPauseIcon(false);
+            visualizer.classList.remove('playing');
+        }
+    });
+
+    function updatePlayPauseIcon(isPlaying) {
+        playPauseBtn.innerHTML = isPlaying ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play"></i>';
+    }
+
+    audio.addEventListener('timeupdate', () => {
+        const percent = (audio.currentTime / audio.duration) * 100;
+        progressBar.style.width = percent + '%';
+        
+        const mins = Math.floor(audio.currentTime / 60);
+        const secs = Math.floor(audio.currentTime % 60);
+        timeDisplay.innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    });
+
+    audio.addEventListener('ended', () => {
+        updatePlayPauseIcon(false);
+        visualizer.classList.remove('playing');
+    });
+
+    // Seek functionality
+    document.querySelector('.progress-container').addEventListener('click', (e) => {
+        const width = e.currentTarget.clientWidth;
+        const clickX = e.offsetX;
+        const duration = audio.duration;
+        audio.currentTime = (clickX / width) * duration;
+    });
+</script>
+{% endblock %}

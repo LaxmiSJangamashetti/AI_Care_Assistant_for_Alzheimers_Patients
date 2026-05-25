@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}My Reminders - CareCompanion{% endblock %}
+
+{% block content %}
+<div class="reminders-page">
+    <div class="page-header" style="text-align: center; margin-bottom: 30px;">
+        <h1 style="font-size: 2.5rem; display: flex; justify-content: center; align-items: center; gap: 15px;">
+            <i class="fa-solid fa-bell" style="color: #f59e0b;"></i> Reminders
+        </h1>
+    </div>
+
+    <!-- Today's Timeline -->
+    <div class="timeline-section" style="text-align: center;">
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 20px;">
+            <i class="fa-solid fa-calendar-day" style="font-size: 2rem; color: #3b82f6; margin-right: 15px;"></i>
+            <h2 style="font-size: 2rem; margin: 0; color: #1e293b;">Schedule</h2>
+        </div>
+        
+        {% if reminders %}
+        <div class="visual-bars-container" style="display: flex; flex-direction: column; gap: 15px; padding: 10px;">
+            {% for r in reminders %}
+            <div class="reminder-bar" style="display: flex; align-items: center; background: {{ r.category_info.color }}20; border-radius: 20px; overflow: hidden; position: relative; height: 80px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <!-- Solid color bar on the left indicating time -->
+                <div style="background: {{ r.category_info.color }}; width: 120px; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; font-weight: bold; flex-shrink: 0;">
+                    {{ r.formatted_time }}
+                </div>
+                
+                <!-- Icon and Title -->
+                <div style="display: flex; align-items: center; padding: 0 20px; flex-grow: 1;">
+                    <i class="fa-solid {{ r.category_info.icon }}" style="font-size: 2rem; color: {{ r.category_info.color }}; margin-right: 15px;"></i>
+                    <h3 style="font-size: 1.8rem; margin: 0; color: #1e293b; font-weight: 600;">{{ r.title }}</h3>
+                </div>
+                
+                <!-- Edit Time Button -->
+                <button type="button" class="btn-edit-time" onclick="toggleEdit('{{ r.id }}')" style="background: none; border: none; padding: 0 10px; color: #3b82f6; font-size: 1.5rem; cursor: pointer;" title="Edit Time">
+                    <i class="fa-solid fa-clock"></i>
+                </button>
+
+                <!-- Delete Button -->
+                <a href="{{ url_for('main.delete_reminder', reminder_id=r.id) }}" style="padding: 0 20px; color: #ef4444; font-size: 1.5rem;" title="Remove" onclick="return confirm('Remove this?');">
+                    <i class="fa-solid fa-trash-can"></i>
+                </a>
+
+                <!-- Hidden Edit Form -->
+                <div id="edit-form-{{ r.id }}" style="display: none; position: absolute; right: 0; top: 0; bottom: 0; left: 0; background: white; z-index: 10; align-items: center; padding: 0 20px; border-radius: 20px;">
+                    <form action="{{ url_for('main.edit_reminder', reminder_id=r.id) }}" method="POST" style="display: flex; align-items: center; width: 100%; gap: 15px;">
+                        <span style="font-weight: bold; color: var(--text-muted);">New Time:</span>
+                        <input type="time" name="reminder_time" required style="font-size: 1.2rem; padding: 5px; border-radius: 10px; border: 2px solid var(--border);">
+                        <button type="submit" style="background: var(--success); color: white; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: bold;">Save</button>
+                        <button type="button" onclick="toggleEdit('{{ r.id }}')" style="background: var(--bg); border: 1px solid var(--border); padding: 8px 15px; border-radius: 10px; cursor: pointer;">Cancel</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state-card" style="text-align: center; padding: 40px; background: #f8fafc; border-radius: 20px;">
+            <i class="fa-solid fa-bell-slash" style="font-size: 3rem; color: #94a3b8; margin-bottom: 15px;"></i>
+            <h3 style="font-size: 1.8rem; color: #64748b;">No schedule</h3>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Add New Reminder -->
+    <div class="add-reminder-section" style="margin-top: 40px;">
+        <h2 class="section-title" style="text-align: center; margin-bottom: 20px;"><i class="fa-solid fa-plus-circle" style="color: #10b981;"></i> New Reminder</h2>
+        <form action="{{ url_for('main.add_reminder') }}" method="POST" class="reminder-form-card" style="background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);">
+            
+            <div class="form-group" style="margin-bottom: 25px;">
+                <label class="form-label" style="font-size: 1.5rem; text-align: center; display: block; margin-bottom: 15px;">1. What type?</label>
+                <div class="category-selector" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
+                    {% for key, cat in categories.items() %}
+                    <label class="category-option" style="cursor: pointer;">
+                        <input type="radio" name="category" value="{{ key }}" {% if key == 'medicine' %}checked{% endif %} style="display: none;">
+                        <div class="category-btn" style="--cat-color: {{ cat.color }}; padding: 15px 25px; border-radius: 15px; border: 2px solid #e2e8f0; font-size: 1.2rem; font-weight: bold; transition: all 0.2s;">
+                            <span class="cat-emoji" style="margin-right: 5px;">{{ cat.label.split(' ')[0] }}</span>
+                            <span class="cat-name">{{ cat.label.split(' ')[1] if ' ' in cat.label else cat.label }}</span>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 25px;">
+                <label class="form-label" for="reminder-title" style="font-size: 1.5rem; text-align: center; display: block; margin-bottom: 15px;">2. What is it for?</label>
+                <div style="display: flex; justify-content: center;">
+                    <input type="text" id="reminder-title" name="title" placeholder="e.g. Heart Medicine, Vitamin" class="form-input-lg" style="font-size: 1.5rem; padding: 15px; border-radius: 15px; border: 2px solid #e2e8f0; text-align: center; max-width: 400px;">
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 25px;">
+                <label class="form-label" for="reminder-time" style="font-size: 1.5rem; text-align: center; display: block; margin-bottom: 15px;">3. What time?</label>
+                <div style="display: flex; justify-content: center;">
+                    <input type="time" id="reminder-time" name="reminder_time" required class="form-input-lg time-input" style="font-size: 2rem; padding: 15px 30px; border-radius: 15px; border: 2px solid #e2e8f0; text-align: center;">
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: center; margin-top: 30px;">
+                <button type="submit" class="btn-add-reminder" id="btn-add-reminder" style="background: #3b82f6; color: white; border: none; padding: 20px 40px; font-size: 1.5rem; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3); font-weight: bold;">
+                    <i class="fa-solid fa-check"></i> Save Reminder
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <style>
+        .category-option input:checked + .category-btn {
+            border-color: var(--cat-color);
+            background-color: var(--cat-color);
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleEdit(id) {
+    const form = document.getElementById('edit-form-' + id);
+    if (form.style.display === 'none') {
+        form.style.display = 'flex';
+    } else {
+        form.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - CareCompanion{% endblock %}
+
+{% block content %}
+<div class="home-page">
+    <!-- Greeting Section -->
+    <div class="greeting-section">
+        <div class="greeting-bubble">
+            <span class="greeting-emoji">{{ greeting_icon }}</span>
+            <div class="greeting-text">
+                <h1>{{ greeting }}, {{ patient.name if patient else 'Rohini' }}!</h1>
+                <p class="date-display">{{ now.strftime('%A, %B %d, %Y') }}</p>
+                <p class="time-display" id="liveTime">{{ now.strftime('%I:%M %p') }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Grid - Big, Touchable Buttons -->
+    <div class="quick-actions">
+        <h2 class="section-title"><i class="fa-solid fa-hand-pointer"></i> What would you like to do?</h2>
+        <div class="action-grid">
+            <a href="{{ url_for('main.reminders_page') }}" class="action-card action-reminders" id="action-reminders">
+                <div class="action-icon">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <span class="action-label">My Reminders</span>
+                <span class="action-hint">Medicine, meals & more</span>
+            </a>
+
+            <a href="{{ url_for('main.family_page') }}" class="action-card action-family" id="action-family">
+                <div class="action-icon">
+                    <i class="fa-solid fa-people-roof"></i>
+                </div>
+                <span class="action-label">My Family</span>
+                <span class="action-hint">Tap to call loved ones</span>
+            </a>
+
+
+
+            <a href="{{ url_for('main.music_page') }}" class="action-card action-music" id="action-music">
+                <div class="action-icon">
+                    <i class="fa-solid fa-music"></i>
+                </div>
+                <span class="action-label">My Music</span>
+                <span class="action-hint">Songs for your mood</span>
+            </a>
+
+            <a href="{{ url_for('main.exercises_page') }}" class="action-card action-exercise" id="action-exercises">
+                <div class="action-icon">
+                    <i class="fa-solid fa-brain"></i>
+                </div>
+                <span class="action-label">Brain Games</span>
+                <span class="action-hint">Fun exercises</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Upcoming Reminders -->
+    {% if upcoming_reminders %}
+    <div class="upcoming-section" style="text-align: center; margin-top: 30px;">
+        <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 20px;">
+            <i class="fa-solid fa-clock" style="font-size: 2rem; color: #8b5cf6; margin-right: 15px;"></i>
+            <h2 style="font-size: 2rem; margin: 0; color: #1e293b;">Next</h2>
+        </div>
+        
+        <div class="visual-bars-container" style="display: flex; flex-direction: column; gap: 15px; padding: 10px;">
+            {% for r in upcoming_reminders %}
+            <div class="reminder-bar" style="display: flex; align-items: center; background: {{ r.category_info.color }}20; border-radius: 20px; overflow: hidden; height: 80px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <!-- Solid color bar on the left indicating time -->
+                <div style="background: {{ r.category_info.color }}; width: 120px; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.5rem; font-weight: bold; flex-shrink: 0;">
+                    {{ r.formatted_time }}
+                </div>
+                
+                <!-- Icon and Title -->
+                <div style="display: flex; align-items: center; padding: 0 20px; flex-grow: 1;">
+                    <i class="fa-solid {{ r.category_info.icon }}" style="font-size: 2rem; color: {{ r.category_info.color }}; margin-right: 15px;"></i>
+                    <h3 style="font-size: 1.8rem; margin: 0; color: #1e293b; font-weight: 600;">{{ r.title }}</h3>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Mood Check-in -->
+    <div class="mood-section">
+        <h2 class="section-title"><i class="fa-solid fa-face-smile"></i> How are you feeling?</h2>
+        <form action="{{ url_for('main.log_mood_route') }}" method="POST" class="mood-form">
+            <div class="mood-options">
+                <button type="submit" name="mood" value="happy" class="mood-btn">
+                    <span class="mood-emoji">😊</span>
+                    <span>Happy</span>
+                </button>
+                <button type="submit" name="mood" value="calm" class="mood-btn">
+                    <span class="mood-emoji">😌</span>
+                    <span>Calm</span>
+                </button>
+                <button type="submit" name="mood" value="confused" class="mood-btn">
+                    <span class="mood-emoji">😕</span>
+                    <span>Confused</span>
+                </button>
+                <button type="submit" name="mood" value="anxious" class="mood-btn">
+                    <span class="mood-emoji">😰</span>
+                    <span>Anxious</span>
+                </button>
+                <button type="submit" name="mood" value="sad" class="mood-btn">
+                    <span class="mood-emoji">😢</span>
+                    <span>Sad</span>
+                </button>
+            </div>
+        </form>
+        {% if today_moods %}
+        <div class="mood-history">
+            <p class="mood-today-label">Today's mood:</p>
+            <div class="mood-tags">
+                {% for m in today_moods %}
+                <span class="mood-tag mood-{{ m.mood }}">
+                    {% if m.mood == 'happy' %}😊{% elif m.mood == 'calm' %}😌{% elif m.mood == 'confused' %}😕{% elif m.mood == 'anxious' %}😰{% elif m.mood == 'sad' %}😢{% endif %}
+                    {{ m.mood|title }} at {{ m.logged_at.strftime('%I:%M %p') }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Live clock update
+    function updateClock() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const el = document.getElementById('liveTime');
+        if (el) el.textContent = timeStr;
+    }
+    setInterval(updateClock, 1000);
+</script>
+{% endblock %}

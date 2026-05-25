@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Alerts & Activity - CareCompanion{% endblock %}
+{% block content %}
+<div class="alerts-page">
+    <div class="page-header">
+        <h1><i class="fa-solid fa-shield-halved"></i> Alerts & Activity</h1>
+        <p class="page-subtitle">Recent events and safety alerts</p>
+    </div>
+
+    {% if emergencies %}
+    <div class="alert-section">
+        <h2 class="section-title emergency-title"><i class="fa-solid fa-triangle-exclamation"></i> Emergency Events</h2>
+        <div class="emergency-list">
+            {% for e in emergencies %}
+            <div class="emergency-log-card">
+                <div class="emergency-log-icon">
+                    {% if e.event_type == 'fall' %}<i class="fa-solid fa-person-falling"></i>
+                    {% elif e.event_type == 'lost' %}<i class="fa-solid fa-compass"></i>
+                    {% elif e.event_type == 'pain' %}<i class="fa-solid fa-heart-pulse"></i>
+                    {% else %}<i class="fa-solid fa-bell"></i>{% endif %}
+                </div>
+                <div class="emergency-log-info">
+                    <strong>{{ e.event_type|title }}</strong>
+                    <p>{{ e.description }}</p>
+                    <span class="log-timestamp">{{ e.created_at.strftime('%b %d, %I:%M %p') }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="alert-section">
+        <h2 class="section-title"><i class="fa-solid fa-clipboard-list"></i> Activity Log</h2>
+        {% if logs %}
+        <div class="activity-log-list">
+            {% for log in logs %}
+            <div class="activity-log-item severity-{{ log.severity }}">
+                <div class="log-severity-dot"></div>
+                <div class="log-details">
+                    <div class="log-header">
+                        <span class="log-type-badge">{{ log.activity_type|title }}</span>
+                        <span class="log-time">{{ log.timestamp.strftime('%b %d, %I:%M %p') }}</span>
+                    </div>
+                    <p class="log-description">{{ log.description }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state-card">
+            <i class="fa-solid fa-check-circle"></i>
+            <h3>All Clear</h3>
+            <p>No recent activity to show</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

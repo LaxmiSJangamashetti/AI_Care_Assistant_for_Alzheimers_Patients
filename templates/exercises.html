@@ -1,0 +1,796 @@
+{% extends 'base.html' %}
+{% block title %}Brain Games - CareCompanion{% endblock %}
+{% block content %}
+<div class="exercises-page">
+    <div class="page-header">
+        <h1><i class="fa-solid fa-brain"></i> Brain Games</h1>
+        <p class="page-subtitle">Fun exercises - take your time, every try helps your mind!</p>
+    </div>
+
+    <div class="game-toolbar">
+        <div class="reward-bar" id="rewardBar">
+            <span class="star-counter" title="Stars"><i class="fa-solid fa-star"></i> <span id="rewardStars">0</span></span>
+            <span class="streak-flame" title="Daily streak"><i class="fa-solid fa-fire-flame-simple"></i> <span id="rewardStreak">0</span> days</span>
+        </div>
+        <label class="voice-toggle">
+            <input type="checkbox" id="voiceOn" checked> Read prompts aloud
+        </label>
+    </div>
+
+    <div class="games-grid exercises-games-grid">
+        <div class="game-card" id="game-memory-match">
+            <div class="game-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                <i class="fa-solid fa-puzzle-piece"></i>
+            </div>
+            <h3>Memory Match</h3>
+            <p>Find matching pairs of cards</p>
+            <button type="button" class="btn-play" onclick="startMemoryMatch()"><i class="fa-solid fa-circle-play"></i> Play Now</button>
+        </div>
+        <div class="game-card" id="game-color-match">
+            <div class="game-icon" style="background: linear-gradient(135deg, #f093fb, #f5576c);">
+                <i class="fa-solid fa-paint-brush"></i>
+            </div>
+            <h3>Color Match</h3>
+            <p>Match the right colors</p>
+            <button type="button" class="btn-play" onclick="startColorMatch()"><i class="fa-solid fa-circle-play"></i> Play Now</button>
+        </div>
+        <div class="game-card" id="game-simple-math">
+            <div class="game-icon" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">
+                <i class="fa-solid fa-plus-minus"></i>
+            </div>
+            <h3>Quick Math</h3>
+            <p>Simple fun with numbers</p>
+            <button type="button" class="btn-play" onclick="startSimpleMath()"><i class="fa-solid fa-circle-play"></i> Play Now</button>
+        </div>
+        <div class="game-card" id="game-picture-memory">
+            <div class="game-icon" style="background: linear-gradient(135deg, #fceabb, #f8b500);">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+            <h3>Who is this?</h3>
+            <p>Remember your loved ones</p>
+            <button type="button" class="btn-play" onclick="startPictureMemory()"><i class="fa-solid fa-circle-play"></i> Play Now</button>
+        </div>
+        <div class="game-card" id="game-simon">
+            <div class="game-icon" style="background: linear-gradient(135deg, #11998e, #38ef7d);">
+                <i class="fa-solid fa-lightbulb"></i>
+            </div>
+            <h3>Pattern Tap</h3>
+            <p>Follow the light sequence</p>
+            <button type="button" class="btn-play" onclick="startSimon()"><i class="fa-solid fa-circle-play"></i> Play Now</button>
+        </div>
+        <div class="game-card" id="game-word-recall">
+            <div class="game-icon" style="background: linear-gradient(135deg, #c471ed, #f64f59);">
+                <i class="fa-solid fa-book-open"></i>
+            </div>
+            <h3>Word Recall</h3>
+            <p>Remember today's words</p>
+            <button type="button" class="btn-play" onclick="startWordRecall()"><i class="fa-solid fa-circle-play"></i> Play Now</button>
+        </div>
+        <div class="game-card" id="game-breathing">
+            <div class="game-icon" style="background: linear-gradient(135deg, #a8edea, #fed6e3);">
+                <i class="fa-solid fa-wind"></i>
+            </div>
+            <h3>Calm Garden</h3>
+            <p>Relax and breathe deeply</p>
+            <button type="button" class="btn-play" onclick="startBreathing()"><i class="fa-solid fa-circle-play"></i> Begin</button>
+        </div>
+    </div>
+
+    <div id="encouragementBar" class="encouragement-bar" role="status" aria-live="polite"></div>
+
+    <!-- Game Area -->
+    <div class="game-area" id="gameArea" style="display:none;">
+        <div class="game-header">
+            <h2 id="gameTitle">Game</h2>
+            <div class="game-stats">
+                <span id="gameScore">Score: 0</span>
+                <span id="gameTimer">Time: 0s</span>
+            </div>
+            <button type="button" class="btn-close-game" onclick="closeGame()"><i class="fa-solid fa-xmark"></i> Close</button>
+        </div>
+        <div class="game-preferences" id="gamePreferences"></div>
+        <div class="game-content" id="gameContent"></div>
+    </div>
+
+    <!-- Celebration Modal -->
+    <div class="celebration-overlay" id="celebrationOverlay" style="display:none;" aria-hidden="true">
+        <div class="celebration-modal">
+            <div class="confetti-strip" aria-hidden="true"></div>
+            <h2 id="celebrationTitle">Well done!</h2>
+            <p id="celebrationSubtitle"></p>
+            <p class="celebration-stars" id="celebrationStars"></p>
+            <button type="button" class="btn-celebrate-close" onclick="closeCelebration()">Awesome!</button>
+        </div>
+    </div>
+
+    {% if history %}
+    <div class="exercise-history">
+        <h2 class="section-title"><i class="fa-solid fa-chart-line"></i> Recent Scores</h2>
+        <div class="history-list">
+            {% for ex in history %}
+            <div class="history-item">
+                <div class="history-icon">
+                    {% if ex.exercise_type == 'memory_match' %}<i class="fa-solid fa-clone"></i>
+                    {% elif ex.exercise_type == 'color_match' %}<i class="fa-solid fa-palette"></i>
+                    {% elif ex.exercise_type == 'simple_math' %}<i class="fa-solid fa-calculator"></i>
+                    {% elif ex.exercise_type == 'picture_memory' %}<i class="fa-solid fa-image-portrait"></i>
+                    {% elif ex.exercise_type == 'simon_sequence' %}<i class="fa-solid fa-grip-vertical"></i>
+                    {% elif ex.exercise_type == 'word_recall' %}<i class="fa-solid fa-spell-check"></i>
+                    {% elif ex.exercise_type == 'calm_session' %}<i class="fa-solid fa-leaf"></i>
+                    {% else %}<i class="fa-solid fa-brain"></i>{% endif %}
+                </div>
+                <div class="history-info">
+                    <strong>{{ ex.exercise_type|replace('_', ' ')|title }}</strong>
+                    <span>{{ ex.completed_at.strftime('%b %d, %I:%M %p') }}</span>
+                </div>
+                <div class="history-score">{{ ex.score }}/{{ ex.max_score }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let gameTimer = null;
+let gameSeconds = 0;
+let gameScore = 0;
+
+function closeGame() {
+    document.getElementById('gameArea').style.display = 'none';
+    document.getElementById('gamePreferences').innerHTML = '';
+    if (gameTimer) clearInterval(gameTimer);
+    if (window.simonTimers) window.simonTimers.forEach(id => clearTimeout(id));
+    if (window.breatheTicker) clearInterval(window.breatheTicker);
+    try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
+}
+
+function isVoiceOn() {
+    const el = document.getElementById('voiceOn');
+    return el && el.checked;
+}
+
+function speak(text) {
+    if (!isVoiceOn() || !window.speechSynthesis || !text) return;
+    try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.92;
+        u.pitch = 1;
+        window.speechSynthesis.speak(u);
+    } catch (e) { /* noop */ }
+}
+
+function showEncouragement(msg) {
+    const bar = document.getElementById('encouragementBar');
+    if (bar) {
+        bar.textContent = msg;
+        bar.style.display = 'block';
+        speak(msg);
+        setTimeout(() => { if (bar) bar.style.display = 'none'; }, 2800);
+    }
+}
+
+async function refreshRewardBar() {
+    try {
+        const r = await fetch('/api/game_rewards');
+        if (!r.ok) return;
+        const d = await r.json();
+        const s = document.getElementById('rewardStars');
+        const st = document.getElementById('rewardStreak');
+        if (s) s.textContent = d.stars;
+        if (st) st.textContent = d.streak_days;
+    } catch (e) { /* noop */ }
+}
+
+async function postGameReward(extraStars, badge) {
+    try {
+        await fetch('/api/log_game_reward', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ stars: typeof extraStars === 'number' ? extraStars : 1, badge: badge || null }),
+        });
+        await refreshRewardBar();
+    } catch (e) { /* noop */ }
+}
+
+function saveScore(type, score, maxScore) {
+    fetch('/log_exercise', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ exercise_type: type, score: score, max_score: maxScore, duration: gameSeconds })
+    });
+}
+
+function showCelebration(title, subtitle, starsEarned) {
+    document.getElementById('celebrationTitle').textContent = title;
+    document.getElementById('celebrationSubtitle').textContent = subtitle || '';
+    const st = document.getElementById('celebrationStars');
+    if (st) {
+        if (starsEarned > 0) st.innerHTML = 'You earned <strong>' + starsEarned + '</strong> star' + (starsEarned !== 1 ? 's' : '') + '!';
+        else st.textContent = '';
+    }
+    document.getElementById('celebrationOverlay').style.display = 'flex';
+}
+
+function closeCelebration() {
+    document.getElementById('celebrationOverlay').style.display = 'none';
+}
+
+refreshRewardBar();
+
+function startTimer() {
+    gameSeconds = 0;
+    gameScore = 0;
+    document.getElementById('gameScore').textContent = 'Score: 0';
+    if (gameTimer) clearInterval(gameTimer);
+    gameTimer = setInterval(() => {
+        gameSeconds++;
+        document.getElementById('gameTimer').textContent = 'Time: ' + gameSeconds + 's';
+    }, 1000);
+}
+
+/** -------- Memory Match -------- */
+function startMemoryMatch() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Memory Match';
+    startTimer();
+
+    const pref = document.getElementById('gamePreferences');
+    pref.innerHTML = `<div class="game-difficulty">
+        <label>Difficulty:</label>
+        <label><input type="radio" name="mm-diff" value="easy" checked> Easy (4 pairs)</label>
+        <label><input type="radio" name="mm-diff" value="medium"> Medium (6)</label>
+        <label><input type="radio" name="mm-diff" value="hard"> Hard (8)</label>
+        <button type="button" class="btn-mini" onclick="buildMemoryBoard()"><i class="fa-solid fa-rotate-right"></i> Start</button>
+    </div>`;
+    speak('Choose how many pairs you want, then tap Start.');
+    buildMemoryBoard();
+}
+
+function memoryPairCount() {
+    const r = document.querySelector('input[name="mm-diff"]:checked');
+    const v = r ? r.value : 'easy';
+    if (v === 'medium') return 6;
+    if (v === 'hard') return 8;
+    return 4;
+}
+
+function buildMemoryBoard() {
+    const emojiPool = ['🌸','🌺','🌻','🌷','🍎','🍊','🦋','⭐','❤️','🐕','🏠','🎵'];
+    const pairs = memoryPairCount();
+    const picks = emojiPool.slice(0, pairs);
+    let cards = [...picks, ...picks];
+    cards.sort(() => Math.random() - 0.5);
+    let html = '<div class="match-grid">';
+    cards.forEach((e, i) => {
+        html += `<button type="button" class="match-card" data-idx="${i}" data-emoji="${e}" onclick="flipCard(this)" aria-label="Card">
+            <span class="match-card-inner"><span class="match-front">?</span><span class="match-back">${e}</span></span></button>`;
+    });
+    html += '</div>';
+    document.getElementById('gameContent').innerHTML = html;
+    window.matchState = { flipped: [], matched: 0, total: picks.length, locked: false };
+}
+
+function flipCard(el) {
+    const s = window.matchState;
+    if (s.locked || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+    el.classList.add('flipped');
+    s.flipped.push(el);
+    if (s.flipped.length === 2) {
+        s.locked = true;
+        const [a, b] = s.flipped;
+        if (a.dataset.emoji === b.dataset.emoji) {
+            a.classList.add('matched'); b.classList.add('matched');
+            s.matched++; gameScore += 10;
+            document.getElementById('gameScore').textContent = 'Score: ' + gameScore;
+            const cheers = ['Great job!', 'Nice match!', 'You did it!', 'Wonderful!'];
+            showEncouragement(cheers[Math.floor(Math.random() * cheers.length)]);
+            s.flipped = []; s.locked = false;
+            if (s.matched === s.total) {
+                clearInterval(gameTimer);
+                const max = s.total * 10;
+                saveScore('memory_match', gameScore, max);
+                const bonus = gameScore >= max ? 2 : 0;
+                postGameReward(1 + bonus, null);
+                showCelebration(
+                    'You matched them all!',
+                    'Your memory stayed strong.', 1 + bonus
+                );
+            }
+        } else {
+            showEncouragement('Try another pair!');
+            setTimeout(() => {
+                a.classList.remove('flipped'); b.classList.remove('flipped');
+                s.flipped = []; s.locked = false;
+            }, 800);
+        }
+    }
+}
+
+/** -------- Color Match -------- */
+function startColorMatch() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Color Match';
+    startTimer();
+    const pref = document.getElementById('gamePreferences');
+    pref.innerHTML = `<label class="slow-pace-toggle"><input type="checkbox" id="colorSlow"> Slower pacing</label>`;
+    window.colorState = { round: 0, maxRounds: 8, score: 0 };
+    speak('Find the matching color.');
+    nextColorRound();
+}
+
+function nextColorRound() {
+    const cs = window.colorState;
+    const slow = document.getElementById('colorSlow') && document.getElementById('colorSlow').checked;
+    if (cs.round >= cs.maxRounds) {
+        clearInterval(gameTimer);
+        saveScore('color_match', cs.score, cs.maxRounds);
+        const bonus = cs.score >= cs.maxRounds - 1 ? 2 : 0;
+        postGameReward(1 + bonus, null);
+        showCelebration('Bright work!', cs.score + ' out of ' + cs.maxRounds + ' rounds correct.', 1 + bonus);
+        return;
+    }
+    cs.round++;
+    const delay = slow ? 400 : 0;
+    const colors = [
+        {name: 'Red', hex: '#ef4444'}, {name: 'Blue', hex: '#3b82f6'}, {name: 'Green', hex: '#22c55e'},
+        {name: 'Yellow', hex: '#eab308'}, {name: 'Purple', hex: '#a855f7'}, {name: 'Orange', hex: '#f97316'}
+    ];
+    const target = colors[Math.floor(Math.random() * colors.length)];
+    let options = [target];
+    while (options.length < 4) {
+        const c = colors[Math.floor(Math.random() * colors.length)];
+        if (!options.find(o => o.name === c.name)) options.push(c);
+    }
+    options.sort(() => Math.random() - 0.5);
+    setTimeout(() => {
+        speak('Which color matches the big circle? Tap ' + target.name + '.');
+        let html = `<div class="color-game"><p class="color-prompt">Round ${cs.round}/${cs.maxRounds}</p>
+            <div class="color-target" style="background:${target.hex};" role="presentation"></div>
+            <p class="color-question">Which word matches?</p><div class="color-options lg-options">`;
+        options.forEach(o => {
+            html += `<button type="button" class="color-btn color-btn-lg" onclick="checkColor('${o.name}','${target.name}')" style="background:${o.hex};min-height:72px">${o.name}</button>`;
+        });
+        html += '</div></div>';
+        document.getElementById('gameContent').innerHTML = html;
+    }, delay);
+}
+
+function checkColor(picked, correct) {
+    if (picked === correct) {
+        window.colorState.score++; gameScore++;
+        document.getElementById('gameScore').textContent = 'Score: ' + gameScore;
+        showEncouragement('Yes! Correct color!');
+    }
+    nextColorRound();
+}
+
+/** -------- Simple Math -------- */
+function startSimpleMath() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Simple Math';
+    startTimer();
+    const pref = document.getElementById('gamePreferences');
+    pref.innerHTML = `<div class="game-difficulty">
+        <label>Difficulty:</label>
+        <label><input type="radio" name="math-diff" value="easy" checked> Easy (1–9)</label>
+        <label><input type="radio" name="math-diff" value="medium"> Medium (to 18)</label>
+        <label><input type="radio" name="math-diff" value="hard"> Hard (two digits)</label>
+    </div>`;
+    window.mathState = { round: 0, maxRounds: 8, score: 0, lastWrongHint: '', current: null };
+    speak('Solve each question. Tap the right answer.');
+    nextMathRound();
+}
+
+function mathRange() {
+    const r = document.querySelector('input[name="math-diff"]:checked');
+    const v = r ? r.value : 'easy';
+    if (v === 'medium') return { maxA: 9, teens: true };
+    if (v === 'hard') return { maxA: 30, teens: false };
+    return { maxA: 9, teens: false };
+}
+
+function nextMathRound() {
+    const ms = window.mathState;
+    if (ms.round >= ms.maxRounds) {
+        clearInterval(gameTimer);
+        saveScore('simple_math', ms.score, ms.maxRounds);
+        const bonus = ms.score >= 7 ? 2 : 0;
+        postGameReward(1 + bonus, null);
+        showCelebration('Math champ!', ms.score + ' correct answers.', 1 + bonus);
+        return;
+    }
+    const range = mathRange();
+    if (!ms.current) {
+        ms.round++;
+        ms.lastWrongHint = '';
+        let a = Math.floor(Math.random() * range.maxA) + 1;
+        let b = Math.floor(Math.random() * range.maxA) + 1;
+        if (range.teens) { a += 5; b += 5; }
+        const isAdd = Math.random() > 0.5;
+        const qa = Math.max(a, b);
+        const qb = Math.min(a, b);
+        const answer = isAdd ? qa + qb : Math.abs(qa - qb);
+        const question = isAdd ? `${qa} + ${qb}` : `${qa} - ${qb}`;
+        let options = [answer];
+        while (options.length < 4) {
+            let wrong = answer + Math.floor(Math.random() * 7) - 3;
+            if (wrong < 0) wrong = answer + 2;
+            if (!options.includes(wrong)) options.push(wrong);
+        }
+        options.sort(() => Math.random() - 0.5);
+        ms.current = { question, answer, options };
+        speak('What is ' + question.replace('+', 'plus').replace('-', 'minus'));
+    }
+    const cur = ms.current;
+    let html = `<div class="math-game"><p class="math-prompt">Round ${ms.round}/${ms.maxRounds}</p>`;
+    if (ms.lastWrongHint) html += `<p class="math-hint" role="alert">${ms.lastWrongHint}</p>`;
+    html += `<div class="math-question">${cur.question} = ?</div><div class="math-options">`;
+    cur.options.forEach(o => { html += `<button type="button" class="math-btn" onclick="checkMath(${o},${cur.answer})">${o}</button>`; });
+    html += '</div></div>';
+    document.getElementById('gameContent').innerHTML = html;
+}
+
+function checkMath(picked, correct) {
+    const ms = window.mathState;
+    if (picked === correct) {
+        ms.score++; gameScore++; document.getElementById('gameScore').textContent = 'Score: ' + gameScore;
+        ms.current = null;
+        ms.lastWrongHint = '';
+        showEncouragement('Correct!');
+        nextMathRound();
+    } else {
+        ms.lastWrongHint = 'Hint: try ' + (picked > correct ? 'a smaller' : 'a bigger') + ' number.';
+        showEncouragement('Good try - one more go at this one!');
+        nextMathRound();
+    }
+}
+
+/** -------- Picture Memory -------- */
+async function startPictureMemory() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Picture Memory';
+    document.getElementById('gamePreferences').innerHTML = '';
+    try {
+        const r = await fetch('/api/family_contacts');
+        const list = await r.json();
+        if (!list.length) {
+            document.getElementById('gameContent').innerHTML =
+                '<p class="game-inline-msg"><a href="/family">Add family contacts with photos</a> first. This game uses faces you know!</p>';
+            startTimer(); clearInterval(gameTimer);
+            speak('Please add family contacts on the Family page first.');
+            return;
+        }
+        startTimer();
+        window.picState = { list, round: 0, score: 0, maxRounds: Math.min(6, list.length * 2) };
+        speak('Who do you see? Tap their name.');
+        nextPictureRound();
+    } catch (e) {
+        document.getElementById('gameContent').innerHTML = '<p class="game-inline-msg">Could not load family photos.</p>';
+    }
+}
+
+function nextPictureRound() {
+    const st = window.picState;
+    if (!st || st.round >= st.maxRounds) {
+        clearInterval(gameTimer);
+        const mx = (st && st.maxRounds) || 1;
+        const sc = (st && st.score) || 0;
+        saveScore('picture_memory', sc, mx);
+        const bonus = st && sc >= Math.max(mx - 2, 1) ? 2 : 0;
+        postGameReward(1 + bonus, null);
+        showCelebration('Family star!', 'You recalled your loved ones.', 1 + bonus);
+        return;
+    }
+    st.round++;
+    const correctIndex = Math.floor(Math.random() * st.list.length);
+    const correct = st.list[correctIndex];
+    const namesPick = [correct.name];
+    while (namesPick.length < Math.min(3, st.list.length)) {
+        const nm = st.list[Math.floor(Math.random() * st.list.length)].name;
+        if (!namesPick.includes(nm)) namesPick.push(nm);
+    }
+    namesPick.sort(() => Math.random() - 0.5);
+    speak('Who is this? Tap their name.');
+    let imgHtml = '';
+    if (correct.photo) {
+        imgHtml = `<img src="${correct.photo}" class="quiz-face-img" alt="Photo of ${correct.name.replace(/"/g,'')}">`;
+    } else {
+        const initial = (correct.name && correct.name.charAt(0).toUpperCase()) || '?';
+        imgHtml = `<div class="quiz-face-letter" aria-hidden="true">${initial}</div>`;
+    }
+    let html = `<div class="picture-memory-game"><p class="round-label">Round ${st.round}/${st.maxRounds}</p>
+        <div class="quiz-face">${imgHtml}</div>
+        <p class="quiz-prompt">Who is this?</p><div class="name-options" id="nameOptions-${st.round}"></div></div>`;
+    document.getElementById('gameContent').innerHTML = html;
+
+    const container = document.getElementById('nameOptions-' + st.round);
+    if (container) {
+        namesPick.forEach(n => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'name-option-btn';
+            btn.textContent = n;
+            btn.addEventListener('click', () => checkPicture(n, correct.name));
+            container.appendChild(btn);
+        });
+    }
+}
+
+function checkPicture(guess, truth) {
+    const st = window.picState;
+    if (!st) return;
+    if (guess === truth) {
+        st.score++;
+        gameScore++;
+        document.getElementById('gameScore').textContent = 'Score: ' + gameScore;
+        showEncouragement('Yes! Hello ' + truth + '!');
+    } else {
+        speak('Lets try another one.');
+        showEncouragement('Good try!');
+    }
+    nextPictureRound();
+}
+
+/** -------- Simon -------- */
+function startSimon() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Sequence Tap';
+    document.getElementById('gamePreferences').innerHTML = '';
+    if (window.simonTimers) window.simonTimers.forEach(id => clearTimeout(id));
+    window.simonTimers = [];
+    speak('Watch the lights, then tap them in the same order.');
+    startTimer();
+
+    window.simonState = {
+        sequence: [Math.floor(Math.random() * 4)],
+        step: 0,
+        awaitingInput: false,
+        score: 0,
+        tones: [
+            { f: 392, c: 'simon-green' },
+            { f: 440, c: 'simon-red' },
+            { f: 587, c: 'simon-yellow' },
+            { f: 659, c: 'simon-blue' },
+        ]
+    };
+    playSimonSequence();
+}
+
+function flashPad(i) {
+    const el = document.querySelector('[data-pad="' + i + '"]');
+    if (el) {
+        el.classList.add('lit');
+        setTimeout(() => el.classList.remove('lit'), 380);
+    }
+    const st = window.simonState;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx && st && st.tones[i]) {
+        window._ac = window._ac || new Ctx();
+        const ctx = window._ac;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = st.tones[i].f;
+        o.connect(g);
+        g.connect(ctx.destination);
+        g.gain.value = 0.12;
+        o.start();
+        o.stop(ctx.currentTime + 0.18);
+    }
+}
+
+function renderSimonPads() {
+    const st = window.simonState;
+    let html = '<div class="simon-phase"><p>' + (st.awaitingInput ? 'Now tap the same pattern' : 'Watch the pattern…') + '</p></div>';
+    html += '<div class="simon-grid">';
+    for (let i = 0; i < 4; i++) {
+        const dis = st.awaitingInput ? '' : ' disabled';
+        html += `<button type="button" class="simon-pad ${st.tones[i].c}" data-pad="${i}" onclick="simonTap(${i})"${dis}></button>`;
+    }
+    html += '</div>';
+    html += `<p class="simon-score">Sequence length: ${st.sequence.length}</p>`;
+    document.getElementById('gameContent').innerHTML = html;
+}
+
+function playSimonSequence() {
+    const st = window.simonState;
+    if (!st) return;
+    st.awaitingInput = false;
+    st.step = 0;
+    renderSimonPads();
+    document.querySelectorAll('.simon-pad').forEach(p => { p.disabled = true; });
+
+    let delay = 300;
+    st.sequence.forEach((idx, n) => {
+        const tid = setTimeout(() => {
+            flashPad(idx);
+            if (n === st.sequence.length - 1) {
+                const tid2 = setTimeout(() => {
+                    st.awaitingInput = true;
+                    st.step = 0;
+                    renderSimonPads();
+                }, 500);
+                if (window.simonTimers) window.simonTimers.push(tid2);
+            }
+        }, delay);
+        delay += 650;
+        if (window.simonTimers) window.simonTimers.push(tid);
+    });
+}
+
+function simonTap(i) {
+    const st = window.simonState;
+    if (!st || !st.awaitingInput) return;
+    flashPad(i);
+    const expected = st.sequence[st.step];
+    if (i === expected) {
+        st.step++;
+        if (st.step >= st.sequence.length) {
+            st.score++;
+            st.sequence.push(Math.floor(Math.random() * 4));
+            gameScore = st.score * 10;
+            document.getElementById('gameScore').textContent = 'Score: ' + gameScore;
+            showEncouragement('Great remembering!');
+            st.awaitingInput = false;
+            setTimeout(() => playSimonSequence(), 850);
+        }
+    } else {
+        clearInterval(gameTimer);
+        if (window.simonTimers) window.simonTimers.forEach(id => clearTimeout(id));
+        const len = Math.max(st.sequence.length - 1, 1);
+        saveScore('simon_sequence', st.score, len);
+        const bonus = st.score >= 3 ? 2 : 0;
+        postGameReward(1 + bonus, null);
+        showCelebration('Nice try!', 'You reached a pattern of ' + len + ' lights.', 1 + bonus);
+    }
+}
+
+/** -------- Word Recall -------- */
+const WORD_BANK = ['apple','bread','chair','doctor','music','ocean','rabbit','silver','pillow','garden'];
+
+function startWordRecall() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Word Recall';
+    document.getElementById('gamePreferences').innerHTML = '';
+    startTimer();
+
+    let count = 4;
+    let words = WORD_BANK.slice().sort(() => 0.5 - Math.random()).slice(0, count);
+    window.wordRecall = { target: [...words], selected: [], pool: WORD_BANK.slice().sort(() => 0.5 - Math.random()) };
+
+    speak('These are important words.');
+    speak(words.join(', '));
+
+    let html = '<div class="word-recall"><p class="round-label">Memorize these words</p>';
+    html += '<div class="word-show-list">';
+    words.forEach(w => { html += `<span class="word-chip">${w}</span>`; });
+    html += '</div><button type="button" class="btn-continue-memory" onclick="phaseWordRecall()">Continue</button></div>';
+
+    document.getElementById('gameContent').innerHTML = html;
+    setTimeout(() => speak(words.join(', ') + '. When ready, tap continue.'), 500);
+}
+
+function phaseWordRecall() {
+    window.wordRecall.pool = WORD_BANK.slice().sort(() => 0.5 - Math.random()).slice(0, 10);
+    const all = [...new Set([...window.wordRecall.target, ...window.wordRecall.pool])].slice(0, 8);
+    window.wordRecall.selected = [];
+    speak('Now tap all the words you remember reading.');
+
+    let html = '<div class="word-recall"><p class="round-label">Tap every word that you saw earlier</p><div class="word-pick-grid">';
+    all.sort(() => Math.random() - 0.5).forEach(w => {
+        const safe = w.replace(/'/g, "\\'");
+        html += `<button type="button" class="word-pick-btn" data-w="${w}" onclick="toggleWordRecall('${safe}', this)">${w}</button>`;
+    });
+    html += '</div><button type="button" class="btn-submit-recall" onclick="submitWordRecall()">Finish</button></div>';
+
+    document.getElementById('gameContent').innerHTML = html;
+}
+
+function toggleWordRecall(w, el) {
+    const st = window.wordRecall;
+    const i = st.selected.indexOf(w);
+    if (i >= 0) { st.selected.splice(i, 1); el.classList.remove('picked'); }
+    else { st.selected.push(w); el.classList.add('picked'); }
+}
+
+function submitWordRecall() {
+    const st = window.wordRecall;
+    const tgt = [...st.target];
+    let correct = 0;
+    tgt.forEach(t => {
+        if (st.selected.includes(t)) correct++;
+    });
+    const wrongExtras = st.selected.filter(s => !tgt.includes(s)).length;
+
+    clearInterval(gameTimer);
+    saveScore('word_recall', correct - wrongExtras >= 0 ? correct - wrongExtras : 0, tgt.length);
+
+    let bonus = 0;
+    if (correct === tgt.length && wrongExtras === 0) bonus = 3;
+    else if (correct >= tgt.length - 1) bonus = 1;
+
+    postGameReward(1 + bonus, null);
+    showCelebration('Word detective!', `${correct}/${tgt.length} remembered well.`, 1 + bonus);
+}
+
+/** -------- Calm Garden breathing -------- */
+function startBreathing() {
+    document.getElementById('gameArea').style.display = 'block';
+    document.getElementById('gameTitle').textContent = 'Calm Garden';
+    document.getElementById('gamePreferences').innerHTML = '';
+    window._breathingComplete = false;
+    startTimer();
+    window.breathe = { cycles: 0, maxCycles: 4, phase: 0 }; // inhale 4, hold 7, exhale 8 counts
+
+    const html = `
+    <div class="breathing-ui">
+      <div class="breathing-flower" id="flower" aria-live="polite"></div>
+      <p id="breatheCue" class="breathe-cue">Breathe in slowly…</p>
+      <button type="button" class="btn-skip-calm" onclick="finishBreathing()">Finish early</button>
+    </div>`;
+    document.getElementById('gameContent').innerHTML = html;
+    speak('Welcome to calm garden. Inhale as the flower grows.');
+    runBreathingPhase();
+}
+
+function runBreathingPhase() {
+    const b = window.breathe;
+    if (!b) return;
+
+    const phases = [
+        { cue: 'Breathe in…', secs: 4, scaleTo: '1.2' },
+        { cue: 'Hold gently…', secs: 7, scaleTo: '1.2' },
+        { cue: 'Breathe out…', secs: 8, scaleTo: '0.85' }
+    ];
+    const p = phases[b.phase];
+    speak(p.cue);
+    const cueEl = document.getElementById('breatheCue');
+    const flower = document.getElementById('flower');
+    if (cueEl) cueEl.textContent = p.cue;
+    let left = p.secs;
+    const countdown = document.createElement('div');
+    countdown.className = 'breathe-count';
+    if (flower) {
+        flower.style.transition = 'transform 1s ease-in-out';
+        flower.style.transform = 'scale(' + p.scaleTo + ')';
+    }
+    if (flower) {
+        countdown.textContent = left;
+        const old = flower.querySelector('.breathe-count');
+        if (old) old.remove();
+        flower.appendChild(countdown);
+    }
+    window.breatheTicker = setInterval(() => {
+        left--;
+        const d = flower && flower.querySelector('.breathe-count');
+        if (d) d.textContent = Math.max(left, 0);
+        if (left <= 0) {
+            clearInterval(window.breatheTicker);
+            b.phase = (b.phase + 1) % 3;
+            if (b.phase === 0) b.cycles++;
+            if (b.cycles >= b.maxCycles) {
+                finishBreathing();
+                return;
+            }
+            runBreathingPhase();
+        }
+    }, 1000);
+}
+
+function finishBreathing() {
+    if (window._breathingComplete) return;
+    window._breathingComplete = true;
+    if (window.breatheTicker) clearInterval(window.breatheTicker);
+    clearInterval(gameTimer);
+    saveScore('calm_session', (window.breathe && window.breathe.cycles) || 1, 4);
+    postGameReward(1, null);
+    showCelebration('You rested your mind!', 'Peaceful breathing helps today.', 1);
+    window.breathe = null;
+}
+</script>
+{% endblock %}

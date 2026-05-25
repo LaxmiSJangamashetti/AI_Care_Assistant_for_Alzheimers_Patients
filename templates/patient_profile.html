@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}My Profile - CareCompanion{% endblock %}
+{% block content %}
+<div class="profile-page">
+    <div class="page-header">
+        <h1><i class="fa-solid fa-user-circle"></i> My Profile</h1>
+    </div>
+    <div class="profile-card-main">
+        <div class="profile-avatar">
+            <i class="fa-solid fa-user"></i>
+        </div>
+        <h2>{{ patient.name if patient else 'Rohini' }}</h2>
+        {% if patient and patient.age %}<p class="profile-age">Age: {{ patient.age }}</p>{% endif %}
+    </div>
+
+    {% if rewards %}
+    <div class="profile-section rewards-section">
+        <h2 class="section-title"><i class="fa-solid fa-trophy"></i> My Rewards</h2>
+        <div class="rewards-grid">
+            <div class="reward-stat stars-stat">
+                <span class="reward-icon">⭐</span>
+                <span class="reward-num">{{ rewards.stars }}</span>
+                <span class="reward-label">Stars</span>
+            </div>
+            <div class="reward-stat streak-stat">
+                <span class="reward-icon">🔥</span>
+                <span class="reward-num">{{ rewards.streak_days }}</span>
+                <span class="reward-label">Day Streak</span>
+            </div>
+            <div class="reward-stat badge-stat">
+                <span class="reward-icon">🏅</span>
+                <span class="reward-num">{{ rewards.badges_list|length }}</span>
+                <span class="reward-label">Badges</span>
+            </div>
+        </div>
+        {% if rewards.badges_list %}
+        <div class="badges-list">
+            {% for b in rewards.badges_list %}
+            <span class="badge-chip badge-{{ b }}">
+                {% if b == 'first_game' %}🎉 First Game
+                {% elif b == 'week_streak' %}🔥 7-Day Streak
+                {% elif b == 'month_streak' %}🌟 30-Day Streak
+                {% elif b == 'hundred_stars' %}💯 100 Stars
+                {% else %}{{ b|replace('_',' ')|title }}{% endif %}
+            </span>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="rewards-hint">Play a brain game to earn your first star!</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="profile-section">
+        <h2 class="section-title"><i class="fa-solid fa-people-roof"></i> Family Contacts</h2>
+        {% if family %}
+        <p class="profile-family-summary">{{ family|length }} contact{{ 's' if family|length != 1 else '' }} saved.</p>
+        {% else %}
+        <p class="profile-family-summary">No family contacts yet.</p>
+        {% endif %}
+        <a href="{{ url_for('main.family_page') }}" class="btn-manage-family">
+            <i class="fa-solid fa-people-roof"></i> Manage Family Contacts
+        </a>
+    </div>
+
+    <div class="profile-section">
+        <h2 class="section-title"><i class="fa-solid fa-pen-to-square"></i> Update Information</h2>
+        <form action="{{ url_for('main.update_patient') }}" method="POST" class="profile-form">
+            <div class="form-group">
+                <label class="form-label" for="prof-name">Name</label>
+                <input type="text" id="prof-name" name="name" value="{{ patient.name if patient else '' }}" class="form-input-lg" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="prof-age">Age</label>
+                <input type="number" id="prof-age" name="age" value="{{ patient.age if patient and patient.age else '' }}" class="form-input-lg">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="prof-ec-name">Primary Emergency Contact Name</label>
+                <input type="text" id="prof-ec-name" name="emergency_contact_name" value="{{ patient.emergency_contact_name if patient and patient.emergency_contact_name else '' }}" class="form-input-lg">
+                <small class="field-hint">For multiple family members, use the Family page above.</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="prof-ec-phone">Primary Emergency Phone Number</label>
+                <input type="tel" id="prof-ec-phone" name="emergency_contact_phone" value="{{ patient.emergency_contact_phone if patient and patient.emergency_contact_phone else '' }}" class="form-input-lg" pattern="[0-9+\-\s()]{6,}" placeholder="e.g., +1 555 123 4567">
+            </div>
+            <button type="submit" class="btn-save-profile"><i class="fa-solid fa-check"></i> Save Changes</button>
+        </form>
+    </div>
+
+    {% if moods %}
+    <div class="profile-section">
+        <h2 class="section-title"><i class="fa-solid fa-face-smile"></i> Today's Mood</h2>
+        <div class="mood-tags">
+            {% for m in moods %}
+            <span class="mood-tag mood-{{ m.mood }}">
+                {% if m.mood == 'happy' %}😊{% elif m.mood == 'calm' %}😌{% elif m.mood == 'confused' %}😕{% elif m.mood == 'anxious' %}😰{% elif m.mood == 'sad' %}😢{% endif %}
+                {{ m.mood|title }}
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

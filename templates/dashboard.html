@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% block title %}Caregiver Dashboard - CareCompanion{% endblock %}
+{% block content %}
+<div class="dashboard-page">
+    <div class="page-header">
+        <h1><i class="fa-solid fa-user-nurse"></i> Caregiver Dashboard</h1>
+        <p class="page-subtitle">Monitor and manage patient care</p>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Video Feed -->
+        <div class="dash-card video-card glass-morphism">
+            <div class="dash-card-header">
+                <h2><i class="fa-solid fa-video"></i> Patient Live Monitor</h2>
+                <div class="live-indicator">
+                    <div class="live-dot"></div>
+                    LIVE FEED
+                </div>
+            </div>
+            <div class="dash-card-body video-container">
+                <img id="videoFeedImg" src="{{ url_for('video.video_feed') }}" alt="Live Video Feed" class="video-feed" onerror="retryVideoFeed(this)">
+                <div id="videoOfflineMsg" class="video-offline" style="display:none;">
+                    <i class="fa-solid fa-video-slash"></i>
+                    <p>Camera Offline</p>
+                    <button onclick="reloadVideoFeed()" style="margin-top:10px; padding:8px 20px; border-radius:8px; border:none; background:#3b82f6; color:white; cursor:pointer; font-weight:600;">
+                        <i class="fa-solid fa-rotate"></i> Retry
+                    </button>
+                </div>
+                
+                <div class="video-grid-overlay"></div>
+                <div class="video-scanline"></div>
+                <div class="video-overlay-ui">
+                    <div class="video-top-ui">
+                        <div class="tech-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">SUBJECT IDENTIFIED</span>
+                                <span id="face-id-label" class="stat-value active">{{ patient.name if patient else 'Patient' }}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">AI CONFIDENCE</span>
+                                <span class="stat-value">HIGH</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="video-bottom-ui">
+                        <div class="tech-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">LOCATION ZONE</span>
+                                <span id="zone-label" class="stat-value">Living Room</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">ACTIVITY STATE</span>
+                                <span id="activity-label" class="stat-value active">NORMAL</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="video-controls">
+                    <button class="v-btn" title="Toggle AI Analysis"><i class="fa-solid fa-brain"></i></button>
+                    <button class="v-btn" title="Capture Snapshot"><i class="fa-solid fa-camera"></i></button>
+                    <button class="v-btn" title="Full Screen"><i class="fa-solid fa-expand"></i></button>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Reminders Panel -->
+        <div class="dash-card">
+            <div class="dash-card-header">
+                <h2><i class="fa-solid fa-bell"></i> Care Schedule</h2>
+                <a href="{{ url_for('main.reminders_page') }}" class="dash-link">Full View</a>
+            </div>
+            <div class="dash-card-body">
+                {% if reminders %}
+                <div class="dash-reminder-list">
+                    {% for r in reminders %}
+                    <div class="dash-reminder-item" style="border-left: 3px solid {{ r.category_info.color }};">
+                        <div class="dash-rem-info">
+                            <strong>{{ r.title }}</strong>
+                            <span>{{ r.formatted_time }} · {{ r.category_info.label }}</span>
+                        </div>
+                        <div class="rem-status-tag">Upcoming</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-state-text">No tasks scheduled</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Activity Logs -->
+        <div class="dash-card log-card">
+            <div class="dash-card-header">
+                <h2><i class="fa-solid fa-clipboard-list"></i> Activity Intelligence</h2>
+                <a href="{{ url_for('main.alerts_page') }}" class="dash-link">View History</a>
+            </div>
+            <div class="dash-card-body">
+                {% if logs %}
+                <div class="dash-log-list">
+                    {% for log in logs %}
+                    <div class="dash-log-item severity-{{ log.severity }}">
+                        <div class="log-indicator"></div>
+                        <div class="log-content">
+                            <div class="log-meta">
+                                <span class="log-time">{{ log.timestamp.strftime('%H:%M') }}</span>
+                                <span class="log-tag">{{ log.activity_type|title }}</span>
+                            </div>
+                            <p class="log-desc">{{ log.description }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="empty-state-text">No data points collected today</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.location-map-card .dash-card-body { padding: 1.5rem; }
+.room-map-container { 
+    background: #f1f5f9; border-radius: 1rem; height: 180px; position: relative; 
+    border: 2px solid #e2e8f0; margin-bottom: 1.5rem; overflow: hidden;
+}
+.map-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; height: 100%; }
+.map-zone { 
+    display: flex; align-items: center; justify-content: center; font-size: 0.7rem; 
+    color: #94a3b8; font-weight: 700; border: 1px dashed #cbd5e1; text-transform: uppercase;
+}
+.patient-marker {
+    position: absolute; width: 24px; height: 24px; background: var(--primary); 
+    border: 4px solid white; border-radius: 50%; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    top: 50%; left: 50%; transform: translate(-50%, -50%); transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 5;
+}
+.patient-marker::after {
+    content: ''; position: absolute; inset: -8px; border-radius: 50%;
+    background: rgba(59, 130, 246, 0.2); animation: pulse-marker 2s infinite;
+}
+@keyframes pulse-marker { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+
+.dash-log-item { display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #f1f5f9; border-left: none; background: none; }
+.log-indicator { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; margin-top: 5px; flex-shrink: 0; }
+.severity-warning .log-indicator { background: var(--warning); box-shadow: 0 0 10px var(--warning); }
+.severity-critical .log-indicator { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+.log-meta { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.2rem; }
+.log-time { font-weight: 800; font-size: 0.8rem; color: var(--text); }
+.log-tag { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 0.3rem; }
+.log-desc { font-size: 0.9rem; color: #475569; line-height: 1.4; margin: 0; }
+
+.status-chip { background: #dcfce7; color: #166534; font-size: 0.7rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 2rem; }
+.rem-status-tag { font-size: 0.7rem; color: var(--primary); font-weight: 800; border: 1px solid var(--primary); padding: 0.2rem 0.5rem; border-radius: 0.3rem; }
+</style>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Video feed retry logic
+    let videoRetryCount = 0;
+    const maxRetries = 3;
+    
+    function retryVideoFeed(imgEl) {
+        videoRetryCount++;
+        if (videoRetryCount <= maxRetries) {
+            console.log(`Video feed error, retry ${videoRetryCount}/${maxRetries}...`);
+            setTimeout(function() {
+                imgEl.src = '{{ url_for("video.video_feed") }}?' + Date.now();
+            }, 3000);
+        } else {
+            // Show offline message
+            imgEl.style.display = 'none';
+            document.getElementById('videoOfflineMsg').style.display = 'flex';
+        }
+    }
+    
+    function reloadVideoFeed() {
+        videoRetryCount = 0;
+        const img = document.getElementById('videoFeedImg');
+        const offlineMsg = document.getElementById('videoOfflineMsg');
+        if (img && offlineMsg) {
+            offlineMsg.style.display = 'none';
+            img.style.display = 'block';
+            img.src = '{{ url_for("video.video_feed") }}?' + Date.now();
+        }
+    }
+
+    // Poll camera status for AI overlay updates
+    function updateAIOverlay() {
+        fetch('{{ url_for("video.camera_status") }}')
+            .then(response => response.json())
+            .then(data => {
+                const faceLabel = document.getElementById('face-id-label');
+                if (faceLabel) {
+                    if (data.current_name && data.current_name !== 'None') {
+                        faceLabel.textContent = data.current_name;
+                        faceLabel.classList.add('active');
+                    } else {
+                        faceLabel.textContent = 'Scanning...';
+                        faceLabel.classList.remove('active');
+                    }
+                }
+                
+                const confidenceLabel = document.querySelector('.video-top-ui .stat-item:last-child .stat-value');
+                if (confidenceLabel) {
+                    if (data.current_name && data.current_name !== 'Unknown' && data.current_name !== 'None') {
+                        confidenceLabel.textContent = 'HIGH';
+                        confidenceLabel.style.color = '#10b981'; // Green
+                    } else if (data.current_name === 'Unknown') {
+                        confidenceLabel.textContent = 'MATCH LOW';
+                        confidenceLabel.style.color = '#ef4444'; // Red
+                    } else {
+                        confidenceLabel.textContent = 'N/A';
+                        confidenceLabel.style.color = '#94a3b8'; // Grey
+                    }
+                }
+            })
+            .catch(err => console.error('Error polling camera status:', err));
+    }
+    setInterval(updateAIOverlay, 1000);
+    updateAIOverlay(); // Initial call
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Alzheimer's Care Companion - Helping patients manage daily life with reminders, memory aids, and emergency support.">
+    <title>{% block title %}Alzheimer Care Companion{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Bottom Navigation Bar (Mobile-First, Patient-Friendly) -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="{{ url_for('main.home') }}" class="nav-item {% if request.endpoint == 'main.home' %}active{% endif %}" id="nav-home">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="{{ url_for('main.reminders_page') }}" class="nav-item {% if request.endpoint == 'main.reminders_page' %}active{% endif %}" id="nav-reminders">
+            <i class="fa-solid fa-bell"></i>
+            <span>Reminders</span>
+        </a>
+        <a href="{{ url_for('main.emergency_page') }}" class="nav-item sos-btn" id="nav-sos">
+            <i class="fa-solid fa-phone"></i>
+            <span>SOS</span>
+        </a>
+        <a href="{{ url_for('main.family_page') }}" class="nav-item {% if request.endpoint == 'main.family_page' %}active{% endif %}" id="nav-family">
+            <i class="fa-solid fa-people-roof"></i>
+            <span>Family</span>
+        </a>
+
+        <a href="{{ url_for('main.exercises_page') }}" class="nav-item {% if request.endpoint == 'main.exercises_page' %}active{% endif %}" id="nav-exercises">
+            <i class="fa-solid fa-brain"></i>
+            <span>Games</span>
+        </a>
+    </nav>
+
+    <!-- Top Header Bar -->
+    <header class="top-header">
+        <div class="header-content">
+            <a href="{{ url_for('main.home') }}" class="brand" id="brand-link">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <span class="brand-text">CareCompanion</span>
+            </a>
+            <div class="header-actions">
+                <a href="{{ url_for('main.dashboard') }}" class="header-btn caregiver-btn" id="caregiver-link" title="Caregiver Dashboard">
+                    <i class="fa-solid fa-user-nurse"></i>
+                </a>
+                <a href="{{ url_for('main.patient_profile') }}" class="header-btn" id="profile-link" title="Profile">
+                    <i class="fa-solid fa-user-circle"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container" id="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}" onclick="this.remove()">
+                        <span>{{ message }}</span>
+                        <i class="fa-solid fa-xmark"></i>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Reminder Alert Overlay (shown when a reminder triggers) -->
+    <div class="reminder-overlay" id="reminderOverlay" style="display:none;">
+        <div class="reminder-alert-card">
+            <div class="reminder-alert-icon" id="reminderAlertIcon">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <h2 class="reminder-alert-title" id="reminderAlertTitle">Reminder</h2>
+            <p class="reminder-alert-desc" id="reminderAlertDesc">It's time!</p>
+            <div class="reminder-alert-time" id="reminderAlertTime"></div>
+            <button class="btn-acknowledge" id="btnAcknowledge" onclick="acknowledgeReminder()">
+                <i class="fa-solid fa-check"></i> I Got It!
+            </button>
+        </div>
+    </div>
+
+    <!-- Core JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+
+    <script>
+        // Auto-dismiss flash messages after 5 seconds
+        setTimeout(() => {
+            const flashContainer = document.getElementById('flash-container');
+            if (flashContainer) {
+                flashContainer.style.opacity = '0';
+                setTimeout(() => flashContainer.remove(), 500);
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+
+{% block title %}My Family - CareCompanion{% endblock %}
+
+{% block content %}
+<div class="family-page">
+    <div class="page-header" style="text-align: center; margin-bottom: 40px;">
+        <h1 style="font-size: 3.5rem; background: linear-gradient(135deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <i class="fa-solid fa-people-roof"></i> My Loved Ones
+        </h1>
+        <p class="page-subtitle" style="font-size: 1.5rem;">The people who care for you</p>
+    </div>
+
+    <!-- Innovative Family Grid -->
+    <div class="family-section">
+        <div class="family-grid-innovative">
+            {% for c in contacts %}
+            <div class="family-card-new {% if c.is_emergency %}emergency-glow{% endif %}">
+                <div class="card-visual">
+                    {% if c.photo_path %}
+                    <img src="{{ url_for('static', filename=c.photo_path) }}" alt="{{ c.name }}">
+                    {% else %}
+                    <div class="initials-circle">{{ c.name[0] }}</div>
+                    {% endif %}
+                    
+                    {% if c.is_emergency %}
+                    <div class="sos-tag"><i class="fa-solid fa-shield-heart"></i> SOS</div>
+                    {% endif %}
+                </div>
+                
+                <div class="card-details">
+                    <h2 class="person-name">{{ c.name }}</h2>
+                    <span class="person-relation">{{ c.relationship or 'Family' }}</span>
+                    
+                    <!-- Interaction/Memory Bar -->
+                    <div class="memory-bar-container">
+                        <div class="bar-label">
+                            <span>Connection Strength</span>
+                            <span>{% if c.is_emergency %}100%{% else %}85%{% endif %}</span>
+                        </div>
+                        <div class="bar-bg">
+                            <div class="bar-fill" style="width: {% if c.is_emergency %}100%{% else %}85%{% endif %};"></div>
+                        </div>
+                    </div>
+
+                    <div class="quick-actions-row">
+                        {% if c.phone %}
+                        <a href="tel:{{ c.phone }}" class="action-circle-btn call-btn" title="Call">
+                            <i class="fa-solid fa-phone"></i>
+                        </a>
+                        <a href="https://wa.me/{{ c.phone }}?text=Hi%20{{ c.name }},%20I%20need%20your%20help!" 
+                           target="_blank" 
+                           class="action-circle-btn wa-btn" title="WhatsApp Help">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </a>
+                        {% endif %}
+                        <button class="action-circle-btn edit-btn" onclick="openEditFamily({{ c.id }})">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Delete Overlay -->
+                <a href="{{ url_for('main.delete_family', contact_id=c.id) }}" class="trash-corner" onclick="return confirm('Remove {{ c.name }}?');">
+                    <i class="fa-solid fa-xmark"></i>
+                </a>
+
+                <!-- Hidden Edit Form -->
+                <div id="edit-form-{{ c.id }}" class="edit-modal-overlay" style="display:none;">
+                    <div class="edit-modal">
+                        <h3>Edit {{ c.name }}</h3>
+                        <form action="{{ url_for('main.update_family', contact_id=c.id) }}" method="POST" enctype="multipart/form-data">
+                            <input type="text" name="name" value="{{ c.name }}" placeholder="Name" required>
+                            <input type="text" name="relationship" value="{{ c.relationship or '' }}" placeholder="Relationship">
+                            <input type="tel" name="phone" value="{{ c.phone or '' }}" placeholder="Phone">
+                            <div class="file-pick">
+                                <label for="edit-photo-{{ c.id }}">Update Photo</label>
+                                <input type="file" id="edit-photo-{{ c.id }}" name="photo" accept="image/*">
+                            </div>
+                            <label class="check-container">
+                                <input type="checkbox" name="is_emergency" {% if c.is_emergency %}checked{% endif %}>
+                                <span>Emergency Contact</span>
+                            </label>
+                            <div class="modal-btns">
+                                <button type="submit" class="btn-save">Update</button>
+                                <button type="button" class="btn-cancel" onclick="closeEditFamily({{ c.id }})">Close</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Add New Card -->
+            <div class="add-card-innovative" onclick="document.getElementById('add-modal').style.display='flex'">
+                <i class="fa-solid fa-plus"></i>
+                <span>Add Family Member</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Modal -->
+    <div id="add-modal" class="edit-modal-overlay" style="display:none;">
+        <div class="edit-modal">
+            <h3>Add New Loved One</h3>
+            <form action="{{ url_for('main.add_family') }}" method="POST" enctype="multipart/form-data">
+                <input type="text" name="name" placeholder="Name" required>
+                <input type="text" name="relationship" placeholder="Relationship (e.g. Daughter)">
+                <input type="tel" name="phone" placeholder="Phone Number" required>
+                <div class="file-pick">
+                    <label for="new-photo">Add Photo</label>
+                    <input type="file" id="new-photo" name="photo" accept="image/*">
+                </div>
+                <label class="check-container">
+                    <input type="checkbox" name="is_emergency">
+                    <span>Mark as Emergency</span>
+                </label>
+                <div class="modal-btns">
+                    <button type="submit" class="btn-save">Save Contact</button>
+                    <button type="button" class="btn-cancel" onclick="document.getElementById('add-modal').style.display='none'">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .whatsapp-sos-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        background: #25D366;
+        color: white;
+        padding: 15px 35px;
+        border-radius: 999px;
+        font-size: 1.5rem;
+        font-weight: 800;
+        text-decoration: none;
+        box-shadow: 0 10px 25px rgba(37, 211, 102, 0.3);
+        transition: all 0.3s;
+        border: 4px solid white;
+        margin-top: 20px;
+        width: 100%;
+        max-width: 300px;
+    }
+    .whatsapp-sos-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 15px 35px rgba(37, 211, 102, 0.4);
+    }
+
+    .family-grid-innovative {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 30px;
+        padding: 20px 0;
+    }
+
+    .family-card-new {
+        background: white;
+        border-radius: 35px;
+        overflow: hidden;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 2px solid transparent;
+    }
+
+    .family-card-new:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 25px 50px rgba(0,0,0,0.1);
+        border-color: #3b82f6;
+    }
+
+    .emergency-glow {
+        box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+        border: 2px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .card-visual {
+        height: 220px;
+        position: relative;
+        overflow: hidden;
+        background: #f1f5f9;
+    }
+
+    .card-visual img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .initials-circle {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+        color: #64748b;
+    }
+
+    .sos-tag {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: #ef4444;
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-weight: 800;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
+    }
+
+    .card-details {
+        padding: 25px;
+    }
+
+    .person-name {
+        font-size: 2rem;
+        margin: 0;
+        color: #1e293b;
+    }
+
+    .person-relation {
+        font-size: 1.2rem;
+        color: #3b82f6;
+        font-weight: 700;
+        display: block;
+        margin-bottom: 20px;
+    }
+
+    /* Memory Bar Styling */
+    .memory-bar-container {
+        margin-bottom: 25px;
+    }
+
+    .bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 8px;
+    }
+
+    .bar-bg {
+        height: 12px;
+        background: #f1f5f9;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        height: 100%;
+        background: linear-gradient(to right, #3b82f6, #8b5cf6);
+        border-radius: 6px;
+        transition: width 1s ease-out;
+    }
+
+    .quick-actions-row {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+    }
+
+    .action-circle-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+    }
+
+    .call-btn { background: #10b981; color: white; box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3); }
+    .wa-btn { background: #25D366; color: white; box-shadow: 0 5px 15px rgba(37, 211, 102, 0.3); }
+    .edit-btn { background: #f1f5f9; color: #64748b; }
+
+    .action-circle-btn:hover { transform: scale(1.1); }
+
+    .trash-corner {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        width: 35px;
+        height: 35px;
+        background: rgba(255,255,255,0.8);
+        color: #ef4444;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        text-decoration: none;
+        z-index: 5;
+    }
+
+    .add-card-innovative {
+        border: 4px dashed #cbd5e1;
+        border-radius: 35px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 400px;
+        cursor: pointer;
+        color: #94a3b8;
+        transition: all 0.3s;
+    }
+
+    .add-card-innovative i { font-size: 4rem; margin-bottom: 15px; }
+    .add-card-innovative span { font-size: 1.5rem; font-weight: 700; }
+    .add-card-innovative:hover { background: #f8fafc; border-color: #3b82f6; color: #3b82f6; }
+
+    /* Modal Styles */
+    .edit-modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6);
+        backdrop-filter: blur(5px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .edit-modal {
+        background: white;
+        padding: 40px;
+        border-radius: 30px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+    }
+
+    .edit-modal h3 { font-size: 2rem; margin-top: 0; margin-bottom: 25px; }
+    .edit-modal input { width: 100%; padding: 15px; margin-bottom: 15px; border-radius: 12px; border: 2px solid #e2e8f0; font-size: 1.1rem; }
+    .check-container { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 25px; cursor: pointer; }
+    
+    .modal-btns { display: flex; gap: 15px; }
+    .btn-save { flex: 1; background: #3b82f6; color: white; padding: 15px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; }
+    .btn-cancel { flex: 1; background: #f1f5f9; color: #64748b; padding: 15px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; }
+</style>
+
+<script>
+    function openEditFamily(id) {
+        document.getElementById('edit-form-' + id).style.display = 'flex';
+    }
+    function closeEditFamily(id) {
+        document.getElementById('edit-form-' + id).style.display = 'none';
+    }
+</script>
+{% endblock %}
